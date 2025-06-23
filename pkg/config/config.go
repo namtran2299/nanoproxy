@@ -12,4 +12,12 @@ type Config struct {
 	DestTimeout         time.Duration `env:"DEST_TIMEOUT" envDefault:"15s"`
 	TorEnabled          bool          `env:"TOR_ENABLED" envDefault:"false"`
 	TorIdentityInterval time.Duration `env:"TOR_IDENTITY_INTERVAL" envDefault:"10m"`
+
+	// IP người dùng
+	AllowedIPs []string `env:"ALLOWED_IPS" envSeparator:","`
+	BlockedIPs []string `env:"BLOCKED_IPS" envSeparator:","`
+
+	// IP đích
+	AllowedDestIPs []string `env:"ALLOWED_DEST_IPS" envSeparator:","`
+	BlockedDestIPs []string `env:"BLOCKED_DEST_IPS" envSeparator:","`
 }

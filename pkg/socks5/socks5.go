@@ -4,13 +4,14 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"github.com/rs/zerolog"
-	"github.com/ryanbekhen/nanoproxy/pkg/credential"
-	"github.com/ryanbekhen/nanoproxy/pkg/resolver"
 	"net"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/ryanbekhen/nanoproxy/pkg/credential"
+	"github.com/ryanbekhen/nanoproxy/pkg/resolver"
 )
 
 type Config struct {
@@ -23,6 +24,8 @@ type Config struct {
 	AfterRequest      func(req *Request, conn net.Conn)
 	Resolver          resolver.Resolver
 	Rewriter          AddressRewriter
+	AllowedIPs        []string
+	BlockedIPs        []string
 }
 
 type Server struct {
@@ -95,6 +98,14 @@ func (s *Server) serve(l net.Listener) error {
 				continue
 			}
 			return err
+		}
+
+		ipStr, _, _ := net.SplitHostPort(conn.RemoteAddr().String())
+
+		if !credential.IsIPAllowed(ipStr, s.config.AllowedIPs, s.config.BlockedIPs) {
+			s.config.Logger.Warn().Msgf("Blocked IP: %s", ipStr)
+			_ = conn.Close()
+			continue
 		}
 
 		go s.handleConnection(conn)

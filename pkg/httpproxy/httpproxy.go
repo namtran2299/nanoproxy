@@ -3,15 +3,16 @@ package httpproxy
 import (
 	"encoding/base64"
 	"fmt"
-	"github.com/rs/zerolog"
-	"github.com/ryanbekhen/nanoproxy/pkg/credential"
-	"github.com/ryanbekhen/nanoproxy/pkg/resolver"
 	"io"
 	"net"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/ryanbekhen/nanoproxy/pkg/credential"
+	"github.com/ryanbekhen/nanoproxy/pkg/resolver"
 )
 
 var hopHeaders = []string{
@@ -33,6 +34,8 @@ type Config struct {
 	ClientConnTimeout time.Duration
 	Dial              func(network, addr string) (net.Conn, error)
 	Resolver          resolver.Resolver
+	AllowedIPs        []string
+	BlockedIPs        []string
 }
 
 type Server struct {
@@ -65,6 +68,13 @@ func New(conf *Config) *Server {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if !credential.IsIPAllowed(ip, s.config.AllowedIPs, s.config.BlockedIPs) {
+		s.config.Logger.Warn().Msgf("Blocked IP: %s", ip)
+		http.Error(w, "Access denied", http.StatusForbidden)
+		return
+	}
+
 	if r.Method == http.MethodConnect {
 		s.handleConnect(w, r)
 	} else {

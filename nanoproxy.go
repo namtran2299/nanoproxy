@@ -57,6 +57,8 @@ func main() {
 		ClientConnTimeout: cfg.ClientTimeout,
 		Dial:              net.Dial,
 		Resolver:          dnsResolver,
+		AllowedIPs:        cfg.AllowedIPs,
+		BlockedIPs:        cfg.BlockedIPs,
 	}
 
 	httpServer := httpproxy.New(&httpConfig)
@@ -66,6 +68,8 @@ func main() {
 		DestConnTimeout:   cfg.DestTimeout,
 		ClientConnTimeout: cfg.ClientTimeout,
 		Resolver:          dnsResolver,
+		AllowedIPs:        cfg.AllowedIPs,
+		BlockedIPs:        cfg.BlockedIPs,
 	}
 
 	if cfg.TorEnabled {
@@ -92,6 +96,21 @@ func main() {
 	}
 
 	sock5Server := socks5.New(&socks5Config)
+
+	destAllowed, err := credential.ParseCIDRs(cfg.AllowedDestIPs)
+	if err != nil {
+		logger.Fatal().Msgf("Invalid ALLOWED_DEST_IPS: %v", err)
+	}
+	destBlocked, err := credential.ParseCIDRs(cfg.BlockedDestIPs)
+	if err != nil {
+		logger.Fatal().Msgf("Invalid BLOCKED_DEST_IPS: %v", err)
+	}
+
+	if len(destAllowed) > 0 || len(destBlocked) > 0 {
+		filteredDial := credential.NewFilteredDialer(net.Dial, destAllowed, destBlocked, &logger)
+		httpConfig.Dial = filteredDial
+		socks5Config.Dial = filteredDial
+	}
 
 	go func() {
 		logger.Info().Msgf("Starting HTTP proxy server on %s://%s", cfg.Network, cfg.ADDRHttp)
