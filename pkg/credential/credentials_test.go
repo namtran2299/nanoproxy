@@ -1,8 +1,9 @@
 package credential
 
 import (
-	"github.com/stretchr/testify/assert"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func Test_CredentialStore_Valid(t *testing.T) {
@@ -14,4 +15,13 @@ func Test_CredentialStore_Valid(t *testing.T) {
 	assert.True(t, s.Valid("foo", "bar"))
 	assert.False(t, s.Valid("foo", "baz"))
 	assert.False(t, s.Valid("baz", "bar"))
+}
+
+func Test_CredentialStore_Valid3(t *testing.T) {
+	s := StaticCredentialStore{
+		store: map[string]string{
+			"namtv": "$2a$12$3v/nr9NmGwK8Zm/mWNnixe1AuRPijDw4/wjkHS9slSDqAnBvF2HqC",
+		},
+	}
+	assert.True(t, s.Valid("namtv", "Khj#019283!"))
 }

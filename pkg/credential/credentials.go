@@ -1,6 +1,8 @@
 package credential
 
 import (
+	"fmt"
+
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -30,5 +32,9 @@ func (s StaticCredentialStore) Valid(user, password string) bool {
 	}
 
 	err := bcrypt.CompareHashAndPassword([]byte(pass), []byte(password))
+	if err != nil {
+		fmt.Println(pass, password, err)
+	}
+
 	return err == nil
 }
